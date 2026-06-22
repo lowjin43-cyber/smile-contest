@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>웃음대회</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+body {
+    background-color: #0b1120;
+    color: #ffffff;
+    font-family: 'Pretendard', sans-serif;
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: clamp(10px, 3vw, 24px);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.app-card {
+    background-color: #1e293b;
+    border-radius: clamp(18px, 4vw, 28px);
+    padding: clamp(16px, 4vw, 28px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(96vw, 560px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+h1 {
+    font-size: clamp(34px, 8vw, 52px);
+    margin: 0 0 8px 0;
+    color: #f59e0b;
+    line-height: 1.1;
+    text-align: center;
+}
+
+.description {
+    font-size: clamp(13px, 3vw, 16px);
+    color: #94a3b8;
+    margin-bottom: clamp(10px, 3vw, 16px);
+    text-align: center;
+}
+
+.player-box {
+    width: 100%;
+    margin-bottom: clamp(10px, 3vw, 15px);
+}
+
+#playerNameInput {
+    width: 100%;
+    padding: clamp(10px, 3vw, 14px);
+    border-radius: 12px;
+    border: 1px solid #475569;
+    background-color: #0f172a;
+    color: #ffffff;
+    font-size: clamp(14px, 3vw, 16px);
+    box-sizing: border-box;
+    outline: none;
+    text-align: center;
+}
+
+#playerNameInput::placeholder {
+    color: #64748b;
+}
+
+.video-wrapper {
+    width: 100%;
+    max-width: min(100%, 460px);
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border-radius: clamp(16px, 4vw, 22px);
+    background: #000;
+}
+
+#myCamera {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.score-container {
+    background-color: #334155;
+    padding: clamp(14px, 4vw, 22px);
+    border-radius: clamp(16px, 4vw, 22px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 3vw, 18px);
+    width: 100%;
+    margin: clamp(14px, 4vw, 20px) 0;
+    box-sizing: border-box;
+}
+
+#emojiBoard {
+    font-size: clamp(38px, 10vw, 58px);
+}
+
+#scoreNumber {
+    font-size: clamp(48px, 13vw, 72px);
+    font-weight: bold;
+    margin: 0;
+    line-height: 1;
+}
+
+.score-unit {
+    font-size: clamp(16px, 4vw, 22px);
+    margin: 0;
+}
+
+#feedbackMessage {
+    font-size: clamp(14px, 3.5vw, 17px);
+    font-weight: 500;
+    margin: 0 0 clamp(14px, 3vw, 20px) 0;
+    min-height: 24px;
+    text-align: center;
+    line-height: 1.4;
+    word-break: keep-all;
+}
+
+.gauge-bar-wrapper {
+    width: 100%;
+    height: clamp(14px, 3vw, 18px);
+    background-color: #334155;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: clamp(14px, 3vw, 18px);
+}
+
+#gaugeFill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80);
+    transition: width 0.15s linear;
+}
+
+.record-box {
+    width: 100%;
+    background-color: #0f172a;
+    border-radius: 16px;
+    padding: clamp(12px, 3vw, 16px);
+    box-sizing: border-box;
+    margin-bottom: 15px;
+}
+
+.record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.record-title {
+    font-size: clamp(14px, 3vw, 16px);
+    font-weight: bold;
+    color: #facc15;
+}
+
+#clearRecordsBtn {
+    border: none;
+    border-radius: 8px;
+    background-color: #334155;
+    color: #cbd5e1;
+    padding: 5px 9px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+#clearRecordsBtn:hover {
+    background-color: #475569;
+}
+
+#recordList {
+    margin: 0;
+    padding-left: 22px;
+    max-height: clamp(80px, 18dvh, 150px);
+    overflow-y: auto;
+}
+
+#recordList li {
+    font-size: clamp(12px, 3vw, 14px);
+    color: #e2e8f0;
+    margin-bottom: 6px;
+    line-height: 1.4;
+}
+
+.empty-record {
+    color: #64748b !important;
+}
+
+.footer-text {
+    background-color: #334155;
+    padding: 5px 15px;
+    border-radius: 10px;
+    font-size: clamp(12px, 3vw, 14px);
+    color: #cbd5e1;
+    text-align: center;
+}
+
+@media (max-width: 430px) {
+    body {
+        align-items: flex-start;
+        overflow-y: auto;
+    }
+
+    .app-card {
+        width: 100%;
+        max-height: none;
+    }
+
+    h1 {
+        font-size: 36px;
+    }
+
+    .video-wrapper {
+        max-width: 100%;
+    }
+
+    .score-container {
+        margin: 14px 0;
+    }
+
+    #recordList {
+        max-height: 90px;
+    }
+}
+
+@media (min-width: 900px) {
+    .app-card {
+        max-width: 520px;
+    }
+
+    .video-wrapper {
+        max-width: 420px;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="app-card">
+    <h1>웃음대회 ●</h1>
+    <div class="description">진짜로 활짝 웃어야 100점이 나옵니다!</div>
+
+    <div class="player-box">
+        <input id="playerNameInput" type="text" placeholder="참가자 이름을 입력하세요" maxlength="12">
+    </div>
+
+    <div class="video-wrapper">
+        <video id="myCamera" autoplay muted playsinline></video>
+    </div>
+
+    <div class="score-container">
+        <div id="emojiBoard">👀</div>
+        <div id="scoreNumber">0</div>
+        <div class="score-unit">점</div>
+    </div>
+
+    <p id="feedbackMessage">준비 중입니다...</p>
+
+    <div class="gauge-bar-wrapper">
+        <div id="gaugeFill"></div>
+    </div>
+
+    <div class="record-box">
+        <div class="record-header">
+            <div class="record-title">🏆 100점 달성 기록</div>
+            <button id="clearRecordsBtn">초기화</button>
+        </div>
+        <ol id="recordList"></ol>
+    </div>
+
+    <div class="footer-text">대연중앙교회 청년싱글목장</div>
+</div>
+
+<script>
+const video = document.getElementById('myCamera');
+const emojiBoard = document.getElementById('emojiBoard');
+const scoreNumber = document.getElementById('scoreNumber');
+const feedbackMessage = document.getElementById('feedbackMessage');
+const gaugeFill = document.getElementById('gaugeFill');
+const playerNameInput = document.getElementById('playerNameInput');
+const recordList = document.getElementById('recordList');
+const clearRecordsBtn = document.getElementById('clearRecordsBtn');
+
+let currentDisplayScore = 0;
+let holdScoreUntil = 0;
+let confettiDone = false;
+let isProcessing = false;
+
+let records = JSON.parse(localStorage.getItem("laughContestRecords")) || [];
+
+renderRecords();
+
+async function init() {
+    try {
+        feedbackMessage.innerText = "모델 불러오는 중...";
+
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/'),
+            faceapi.nets.faceExpressionNet.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/')
+        ]);
+
+        feedbackMessage.innerText = "카메라 연결 중...";
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: false
+        });
+
+        video.srcObject = stream;
+
+        video.onloadedmetadata = () => {
+            feedbackMessage.innerText = "얼굴 인식 중...";
+            startChallenge();
+        };
+
+    } catch (error) {
+        console.error(error);
+        emojiBoard.innerText = "⚠️";
+        scoreNumber.innerText = "0";
+        gaugeFill.style.width = "0%";
+        feedbackMessage.innerText = "카메라 권한을 허용해주세요.";
+        feedbackMessage.style.color = "#f87171";
+        scoreNumber.style.color = "#f87171";
+    }
+}
+
+function startChallenge() {
+    setInterval(async () => {
+        if (isProcessing) return;
+        isProcessing = true;
+
+        try {
+            const detection = await faceapi
+                .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+                .withFaceExpressions();
+
+            const now = Date.now();
+
+            if (!detection) {
+                currentDisplayScore = 0;
+                scoreNumber.innerText = "0";
+                gaugeFill.style.width = "0%";
+
+                emojiBoard.innerText = "👀";
+                feedbackMessage.innerText = "얼굴을 찾는 중...";
+                feedbackMessage.style.color = "#666666";
+                scoreNumber.style.color = "#94a3b8";
+
+                return;
+            }
+
+            let happy = detection.expressions.happy;
+
+            // 웃음 점수 난이도 조절
+            // 3 = 쉬움, 4 = 보통, 5 = 어려움, 6 = 매우 어려움
+            let targetScore = Math.round(Math.pow(happy, 5) * 100);
+
+            // 얼굴이 인식된 경우 최소 1점
+            if (targetScore < 1) {
+                targetScore = 1;
+            }
+
+            // 진짜 활짝 웃을 때만 100점 허용
+            if (targetScore >= 98 && happy >= 0.985) {
+                targetScore = 100;
+            } else if (targetScore >= 100) {
+                targetScore = 99;
+            }
+
+            // 100점 달성 후 0.7초 유지
+            if (now < holdScoreUntil) {
+                targetScore = 100;
+            }
+
+            const roundScore = updateScore(targetScore);
+
+            if (roundScore >= 100 && !confettiDone) {
+                confettiDone = true;
+                holdScoreUntil = now + 700;
+
+                addRecord();
+
+                confetti({
+                    particleCount: 120,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            if (roundScore < 95) {
+                confettiDone = false;
+            }
+
+            updateMessage(roundScore);
+
+        } catch (error) {
+            console.error(error);
+        } finally {
+            isProcessing = false;
+        }
+
+    }, 100);
+}
+
+function updateScore(targetScore) {
+    currentDisplayScore += (targetScore - currentDisplayScore) * 0.25;
+
+    if (targetScore === 100 && currentDisplayScore >= 99) {
+        currentDisplayScore = 100;
+    }
+
+    if (currentDisplayScore > 100) currentDisplayScore = 100;
+    if (currentDisplayScore < 1) currentDisplayScore = 1;
+
+    const roundScore = Math.round(currentDisplayScore);
+
+    scoreNumber.innerText = roundScore;
+    gaugeFill.style.width = roundScore + "%";
+
+    return roundScore;
+}
+
+function updateMessage(score) {
+    if (score >= 100) {
+        emojiBoard.innerText = "😆";
+        feedbackMessage.innerText = "완벽한 진짜 미소 달성!! 100점";
+        feedbackMessage.style.color = "#33cc33";
+        scoreNumber.style.color = "#33cc33";
+    } else if (score >= 80) {
+        emojiBoard.innerText = "😁";
+        feedbackMessage.innerText = "거의 다 왔어요! 눈을 더 찡긋!";
+        feedbackMessage.style.color = "#f7a01c";
+        scoreNumber.style.color = "#f7a01c";
+    } else if (score >= 50) {
+        emojiBoard.innerText = "🙂";
+        feedbackMessage.innerText = "미소가 보입니다. 훨씬 더 활짝 더 웃어보세요!";
+        feedbackMessage.style.color = "#4a90e2";
+        scoreNumber.style.color = "#4a90e2";
+    } else {
+        emojiBoard.innerText = "😐";
+        feedbackMessage.innerText = "웃음기가 부족합니다. 힘껏 웃어보세요!";
+        feedbackMessage.style.color = "#b2b6c1";
+        scoreNumber.style.color = "#b2b6c1";
+    }
+}
+
+function addRecord() {
+    const name = playerNameInput.value.trim() || "이름 없음";
+
+    const now = new Date();
+    const time = now.toLocaleTimeString("ko-KR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+    });
+
+    const record = {
+        name: name,
+        time: time
+    };
+
+    records.unshift(record);
+
+    localStorage.setItem("laughContestRecords", JSON.stringify(records));
+    renderRecords();
+}
+
+function renderRecords() {
+    recordList.innerHTML = "";
+
+    if (records.length === 0) {
+        const emptyItem = document.createElement("li");
+        emptyItem.className = "empty-record";
+        emptyItem.innerText = "아직 100점 기록이 없습니다.";
+        recordList.appendChild(emptyItem);
+        return;
+    }
+
+    records.forEach((record) => {
+        const item = document.createElement("li");
+        item.innerText = `${record.name} - ${record.time}`;
+        recordList.appendChild(item);
+    });
+}
+
+clearRecordsBtn.addEventListener("click", () => {
+    const ok = confirm("100점 기록을 모두 삭제할까요?");
+
+    if (!ok) return;
+
+    records = [];
+    localStorage.removeItem("laughContestRecords");
+    renderRecords();
+});
+
+init();
+</script>
+</body>
+</html>
